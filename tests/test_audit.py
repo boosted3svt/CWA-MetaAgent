@@ -49,7 +49,7 @@ class AuditTests(TestCase):
             report = json.loads(subprocess.check_output(command))
             record = report["records"][0]
             self.assertEqual(record["comparisons"]["title_headings"]["status"], "differs")
-            self.assertEqual(record["comparisons"]["author_bylines"]["status"], "agrees")
+            self.assertEqual(record["comparisons"]["author_bylines"]["status"], "unknown")
             self.assertEqual(record["comparisons"]["cover"]["status"], "unknown")
             self.assertIsNone(record["database"]["series_index"])
             self.assertIn("The Fiery Cross", subprocess.check_output(

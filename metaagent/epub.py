@@ -2,6 +2,7 @@
 
 import hashlib
 import posixpath
+import re
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
@@ -45,7 +46,7 @@ class FrontMatterParser(HTMLParser):
         self.parts = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in {"h1", "p"}:
+        if tag in {"h1", "h2", "h3", "p"}:
             self.active_tag = tag
             self.parts = []
 
@@ -58,10 +59,16 @@ class FrontMatterParser(HTMLParser):
         if tag != self.active_tag:
             return
         phrase = " ".join("".join(self.parts).split())
-        if tag == "h1" and phrase:
+        if tag in {"h1", "h2", "h3"} and phrase:
             self.headings.append(phrase[:200])
         if tag == "p" and 3 < len(phrase) <= 120 and phrase[:3].casefold() == "by ":
-            self.bylines.append(phrase[3:])
+            name = phrase[3:]
+            words = name.split()
+            if 2 <= len(words) <= 8 and all(
+                word[0].isupper() and re.fullmatch(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*\.?", word)
+                for word in words
+            ):
+                self.bylines.append(name)
         self.active_tag = None
         self.parts = []
 

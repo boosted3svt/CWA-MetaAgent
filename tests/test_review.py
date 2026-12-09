@@ -105,3 +105,10 @@ class ReviewTests(TestCase):
                     result = review(path, CATALOG)
             self.assertEqual(result["disposition"], "failed")
             self.assertIn("exceeded 60 seconds", result["reason"])
+
+    def test_prose_starting_with_by_is_not_a_byline(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "book.epub"
+            write_fixture(path, ["Purgatory"], byline="the dark side, she thought. Anything but that.")
+            result = review(path, [])
+            self.assertEqual(result["evidence"]["bylines"], [])

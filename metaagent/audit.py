@@ -13,20 +13,27 @@ from .__main__ import normalize, review
 from .isbn import canonical
 
 
-def inventory(root, ids, limit):
+def inventory(root, ids, limit, title_contains=None):
     uri = (root / "metadata.db").as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA query_only = ON")
         db.execute("BEGIN")
-        where = "WHERE b.id IN (" + ",".join("?" for _ in ids) + ")" if ids else ""
+        filters = []
+        parameters = list(ids)
+        if ids:
+            filters.append("b.id IN (" + ",".join("?" for _ in ids) + ")")
+        if title_contains:
+            filters.append("instr(lower(b.title), lower(?)) > 0")
+            parameters.append(title_contains)
+        where = "WHERE " + " AND ".join(filters) if filters else ""
         records = db.execute(f"""
             SELECT b.id, b.title, b.path, s.name AS series, b.series_index
             FROM books b
             LEFT JOIN books_series_link l ON l.book = b.id
             LEFT JOIN series s ON s.id = l.series
             {where} ORDER BY b.id LIMIT ?
-        """, (*ids, limit)).fetchall()
+        """, (*parameters, limit)).fetchall()
         for row in records:
             book = dict(row)
             key = (book["id"],)
@@ -97,6 +104,10 @@ def audit_book(root, book):
         item["heading"] for item in evidence["headings"]
         if not re.match(r"^(chapter|part|section)\b", item["heading"], re.IGNORECASE)
     ]
+    title_members = {
+        item["member"] for item in evidence["headings"]
+        if normalize(item["heading"]) == normalize(book["title"])
+    }
     embedded = evidence.get("converted_metadata") or {
         "title": evidence.get("embedded_title"), "authors": evidence.get("embedded_authors", [])
     }
@@ -115,7 +126,11 @@ def audit_book(root, book):
         "evidence": evidence,
         "comparisons": {
             "title_headings": compare([book["title"]], observed_titles, direct),
-            "author_bylines": compare(book["authors"], [item["author"] for item in evidence["bylines"]], direct),
+            "author_bylines": compare(
+                book["authors"],
+                [item["author"] for item in evidence["bylines"] if item["member"] in title_members],
+                direct,
+            ),
             "isbn_front_matter": compare(
                 [canonical(identifiers.get("isbn", ""))],
                 [item["isbn13"] for item in evidence["isbn_candidates"]],
@@ -171,12 +186,18 @@ def markdown(report):
                 f"| {field.replace('_', ' ')} | {cell(stored[field])} | "
                 f"{cell(observed)}{provenance} | {item['status'].replace('_', ' ')} |"
             )
+        unpaired = sorted({
+            item["author"] for item in record["evidence"]["bylines"]
+        } - set(record["comparisons"]["author_bylines"]["observed"]))
+        if unpaired:
+            lines.extend(["", "Uncorroborated author mentions: " + cell(", ".join(unpaired))])
     return "\n".join(lines)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, required=True)
     parser.add_argument("--id", type=int, action="append", default=[])
+    parser.add_argument("--title-contains", help="filter stored titles by a substring")
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     args = parser.parse_args()
@@ -184,7 +205,7 @@ def main():
         parser.error("use a limit of 1–100 and positive book IDs within that limit")
     root = args.library.resolve()
     try:
-        books = list(inventory(root, args.id, args.limit))
+        books = list(inventory(root, args.id, args.limit, args.title_contains))
     except sqlite3.Error as error:
         parser.error(f"cannot read the library database: {error}")
     records = [audit_book(root, book) for book in books]
