@@ -1,0 +1,260 @@
+{
+  "dataset": "synthetic development fixtures",
+  "records": 9,
+  "summary": {
+    "baseline": {
+      "correct": 4,
+      "incorrect": 3,
+      "abstained": 1,
+      "failed": 0,
+      "unlabeled": 1,
+      "labeled": 8,
+      "attempted": 7,
+      "accuracy": 0.5,
+      "coverage": 0.875,
+      "precision": 0.5714285714285714
+    },
+    "unique_heading": {
+      "correct": 4,
+      "incorrect": 1,
+      "abstained": 2,
+      "failed": 1,
+      "unlabeled": 1,
+      "labeled": 8,
+      "attempted": 5,
+      "accuracy": 0.5,
+      "coverage": 0.625,
+      "precision": 0.8
+    },
+    "unique_heading_and_byline": {
+      "correct": 3,
+      "incorrect": 0,
+      "abstained": 4,
+      "failed": 1,
+      "unlabeled": 1,
+      "labeled": 8,
+      "attempted": 3,
+      "accuracy": 0.375,
+      "coverage": 0.375,
+      "precision": 1.0
+    }
+  },
+  "cases": [
+    {
+      "path": "mislabeled-fiery",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "incorrect",
+          "prediction": [
+            "outlander collection",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "correct",
+          "prediction": [
+            "the fiery cross",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading_and_byline": {
+          "outcome": "correct",
+          "prediction": [
+            "the fiery cross",
+            "diana gabaldon"
+          ]
+        }
+      }
+    },
+    {
+      "path": "mislabeled-drums",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "incorrect",
+          "prediction": [
+            "outlander collection",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "correct",
+          "prediction": [
+            "drums of autumn",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading_and_byline": {
+          "outcome": "correct",
+          "prediction": [
+            "drums of autumn",
+            "diana gabaldon"
+          ]
+        }
+      }
+    },
+    {
+      "path": "omnibus",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "correct",
+          "prediction": [
+            "outlander collection",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "abstained",
+          "prediction": null
+        },
+        "unique_heading_and_byline": {
+          "outcome": "abstained",
+          "prediction": null
+        }
+      }
+    },
+    {
+      "path": "already-correct",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "correct",
+          "prediction": [
+            "example standalone",
+            "example author"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "correct",
+          "prediction": [
+            "example standalone",
+            "example author"
+          ]
+        },
+        "unique_heading_and_byline": {
+          "outcome": "correct",
+          "prediction": [
+            "example standalone",
+            "example author"
+          ]
+        }
+      }
+    },
+    {
+      "path": "misleading-excerpt",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "correct",
+          "prediction": [
+            "example standalone",
+            "example author"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "incorrect",
+          "prediction": [
+            "the fiery cross",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading_and_byline": {
+          "outcome": "abstained",
+          "prediction": null
+        }
+      }
+    },
+    {
+      "path": "no-byline",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "incorrect",
+          "prediction": [
+            "outlander collection",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "correct",
+          "prediction": [
+            "drums of autumn",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading_and_byline": {
+          "outcome": "abstained",
+          "prediction": null
+        }
+      }
+    },
+    {
+      "path": "no-title-heading",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "correct",
+          "prediction": [
+            "example standalone",
+            "example author"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "abstained",
+          "prediction": null
+        },
+        "unique_heading_and_byline": {
+          "outcome": "abstained",
+          "prediction": null
+        }
+      }
+    },
+    {
+      "path": "corrupted",
+      "disposition": "failed",
+      "methods": {
+        "baseline": {
+          "outcome": "abstained",
+          "prediction": null
+        },
+        "unique_heading": {
+          "outcome": "failed",
+          "prediction": null
+        },
+        "unique_heading_and_byline": {
+          "outcome": "failed",
+          "prediction": null
+        }
+      }
+    },
+    {
+      "path": "unknown-truth",
+      "disposition": "review",
+      "methods": {
+        "baseline": {
+          "outcome": "unlabeled",
+          "prediction": [
+            "outlander collection",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading": {
+          "outcome": "unlabeled",
+          "prediction": [
+            "the fiery cross",
+            "diana gabaldon"
+          ]
+        },
+        "unique_heading_and_byline": {
+          "outcome": "unlabeled",
+          "prediction": [
+            "the fiery cross",
+            "diana gabaldon"
+          ]
+        }
+      }
+    }
+  ]
+}
