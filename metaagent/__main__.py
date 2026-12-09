@@ -25,7 +25,8 @@ def review(path, candidates):
         return {"path": str(path), "disposition": "failed", "reason": str(error)}
 
     headings = {normalize(item["heading"]) for item in evidence["headings"]}
-    matches = [item for item in candidates if normalize(item["title"]) in headings]
+    titles = headings | {normalize(item["title"]) for item in evidence["title_pages"]}
+    matches = [item for item in candidates if normalize(item["title"]) in titles]
     original = evidence.get("embedded_title")
     byline_matches = []
     for candidate in matches:
@@ -39,16 +40,22 @@ def review(path, candidates):
         for byline in evidence["bylines"]:
             if byline["member"] in title_members and normalize(byline["author"]) == normalize(author):
                 byline_matches.append({"title": candidate["title"], **byline})
+        for pair in evidence["title_pages"]:
+            if (normalize(pair["title"]) == normalize(candidate["title"])
+                    and normalize(pair["author"]) == normalize(author)):
+                witness = {"title": candidate["title"], "member": pair["member"], "author": pair["author"]}
+                if witness not in byline_matches:
+                    byline_matches.append(witness)
     diff = {}
     if len(matches) == 1:
         title = matches[0]["title"]
         if original and normalize(original) != normalize(title):
             diff["title"] = {"original": original, "candidate": title}
-        reason = "One catalog title matches a spine heading. Verify work and collection status."
+        reason = "One catalog title matches opening-page evidence. Verify work and collection status."
     elif matches:
-        reason = "Multiple catalog titles match spine headings. Check for collection or excerpts."
+        reason = "Multiple catalog titles match opening-page evidence. Check for collection or excerpts."
     else:
-        reason = "No catalog title matches the sampled spine headings."
+        reason = "No catalog title matches the sampled opening pages."
     return {
         "path": str(path),
         "disposition": "review",

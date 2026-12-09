@@ -52,6 +52,7 @@ class AuditTests(TestCase):
             self.assertEqual(record["comparisons"]["author_bylines"]["status"], "unknown")
             self.assertEqual(record["comparisons"]["cover"]["status"], "unknown")
             self.assertIsNone(record["database"]["series_index"])
+            self.assertEqual(record["comparisons"]["title_page_candidates"]["status"], "differs")
             self.assertIn("The Fiery Cross", subprocess.check_output(
                 [*command, "--format", "markdown"], text=True
             ))

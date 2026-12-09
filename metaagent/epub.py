@@ -2,13 +2,13 @@
 
 import hashlib
 import posixpath
-import re
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from .isbn import extract
+from .titlepage import TitlePageParser, plausible_name
 
 MAX_MEMBER = 512 * 1024
 MAX_SPINE_ITEMS = 8
@@ -63,11 +63,7 @@ class FrontMatterParser(HTMLParser):
             self.headings.append(phrase[:200])
         if tag == "p" and 3 < len(phrase) <= 120 and phrase[:3].casefold() == "by ":
             name = phrase[3:]
-            words = name.split()
-            if 2 <= len(words) <= 8 and all(
-                word[0].isupper() and re.fullmatch(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*\.?", word)
-                for word in words
-            ):
+            if plausible_name(name):
                 self.bylines.append(name)
         self.active_tag = None
         self.parts = []
@@ -94,6 +90,9 @@ def collect(path):
             headings = []
             bylines = []
             isbn_candidates = []
+            title_pages = []
+            image_only_members = []
+            xhtml_count = 0
             cover_id = next(
                 (item.get("content") for item in metadata.findall("{*}meta") if item.get("name") == "cover"),
                 None,
@@ -120,7 +119,15 @@ def collect(path):
                     continue
                 name = member_path(posixpath.dirname(package_path), item.attrib["href"])
                 parser = FrontMatterParser()
-                parser.feed(read_member(archive, name).decode("utf-8-sig"))
+                document = read_member(archive, name).decode("utf-8-sig")
+                page = TitlePageParser()
+                page.feed(document)
+                page.close()
+                title_pages.extend({"member": name, **pair} for pair in page.candidates())
+                xhtml_count += 1
+                if page.images and not page.characters:
+                    image_only_members.append(name)
+                parser.feed(document)
                 parser.close()
                 headings.extend({"member": name, "heading": h} for h in parser.headings)
                 isbn_candidates.extend({"member": name, "isbn13": isbn} for isbn in extract(" ".join(parser.text)))
@@ -133,6 +140,9 @@ def collect(path):
         "isbn_candidates": isbn_candidates,
         "cover": cover,
         "headings": headings,
+        "title_pages": title_pages,
+        "image_only_members": image_only_members,
+        "xhtml_members_examined": xhtml_count,
         "bylines": bylines,
         "spine_items_examined": min(len(spine), MAX_SPINE_ITEMS),
         "spine_items_total": len(spine),

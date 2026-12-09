@@ -15,7 +15,7 @@ CATALOG = [
 ]
 
 
-def write_fixture(path, chapters, byline="Diana Gabaldon"):
+def write_fixture(path, chapters, byline="Diana Gabaldon", body=None):
     with ZipFile(path, "w") as archive:
         archive.writestr("mimetype", "application/epub+zip")
         archive.writestr(
@@ -29,7 +29,9 @@ def write_fixture(path, chapters, byline="Diana Gabaldon"):
             '</manifest><spine><itemref idref="front"/></spine></package>',
         )
         headings = "".join(f"<h1>{title}</h1>" for title in chapters)
-        archive.writestr("OPS/front.xhtml", f"<html><body>{headings}<p>By {byline}</p></body></html>")
+        if body is None:
+            body = f"{headings}<p>By {byline}</p>"
+        archive.writestr("OPS/front.xhtml", f"<html><body>{body}</body></html>")
 
 
 class ReviewTests(TestCase):
@@ -112,3 +114,51 @@ class ReviewTests(TestCase):
             write_fixture(path, ["Purgatory"], byline="the dark side, she thought. Anything but that.")
             result = review(path, [])
             self.assertEqual(result["evidence"]["bylines"], [])
+
+    def test_plain_title_pair_with_conflicting_package_title(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "collection.epub"
+            write_fixture(path, [], body="<p>The <b>Fiery</b> Cross<br/>By Diana Gabaldon</p>")
+            record = review(path, CATALOG)
+            self.assertEqual(record["evidence"]["headings"], [])
+            self.assertEqual(record["evidence"]["title_pages"], [{
+                "title": "The Fiery Cross", "author": "Diana Gabaldon",
+                "member": "OPS/front.xhtml", "basis": "adjacent byline",
+            }])
+            self.assertEqual(record["candidate_diff"]["title"]["original"], "Outlander Collection")
+            self.assertEqual(len(record["author_corroboration"]), 1)
+
+    def test_multiple_title_pairs_remain_ambiguous(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "book.epub"
+            write_fixture(path, [], body="<div>The Fiery Cross</div><div>By Diana Gabaldon</div>"
+                                         "<p>Drums of Autumn</p><p>By Diana Gabaldon</p>")
+            record = review(path, CATALOG)
+            self.assertEqual(len(record["evidence"]["title_pages"]), 2)
+            self.assertEqual(record["candidate_diff"], {})
+            self.assertEqual(record["disposition"], "review")
+
+    def test_scan_distinguishes_image_only_and_ignores_sample_or_prose(self):
+        cases = [
+            ('<img src="front.jpg" alt="Drums of Autumn"/>', True),
+            ("<p>Sample chapter</p><p>The Fiery Cross</p><p>By Diana Gabaldon</p>", False),
+            ("<p>A noise in the distance.</p><p>By the time she arrived, it was over.</p>", False),
+            ("<nav><p>The Fiery Cross</p><p>By Diana Gabaldon</p></nav>", False),
+        ]
+        with TemporaryDirectory() as directory:
+            for body, image_only in cases:
+                with self.subTest(body=body):
+                    path = Path(directory) / "book.epub"
+                    write_fixture(path, [], body=body)
+                    evidence = review(path, CATALOG)["evidence"]
+                    self.assertEqual(evidence["title_pages"], [])
+                    self.assertEqual(bool(evidence["image_only_members"]), image_only)
+
+    def test_marked_title_page_recovers_plain_author(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "fixture.epub"
+            write_fixture(path, [], body='<section epub:type="titlepage">'
+                          '<div>Drums of Autumn</div><div>Diana Gabaldon</div></section>')
+            pair, = review(path, CATALOG)["evidence"]["title_pages"]
+            self.assertEqual(pair["basis"], "marked title page")
+            self.assertEqual((pair["title"], pair["author"]), ("Drums of Autumn", "Diana Gabaldon"))

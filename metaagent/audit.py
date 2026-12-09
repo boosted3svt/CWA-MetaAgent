@@ -126,6 +126,9 @@ def audit_book(root, book):
         "evidence": evidence,
         "comparisons": {
             "title_headings": compare([book["title"]], observed_titles, direct),
+            "title_page_candidates": compare(
+                [book["title"]], [item["title"] for item in evidence["title_pages"]], direct,
+            ),
             "author_bylines": compare(
                 book["authors"],
                 [item["author"] for item in evidence["bylines"] if item["member"] in title_members],
@@ -157,6 +160,11 @@ def markdown(report):
         "",
         "Disagreements are review clues. Cover comparison uses file bytes only.",
     ]
+    reviewed = report["dispositions"].get("review", 0)
+    if reviewed:
+        for key, label in (("title_headings", "heading evidence"), ("title_page_candidates", "title and author pairs")):
+            available = reviewed - report["comparison_counts"][key].get("unknown", 0)
+            lines.append(f"Books with {label}: {available}/{reviewed} scanned.")
     for record in report["records"]:
         book = record["database"]
         lines.extend(["", f"## Book {book['id']} — {cell(book['title'])}", ""])
@@ -171,6 +179,7 @@ def markdown(report):
         ])
         stored = {
             "title_headings": book["title"],
+            "title_page_candidates": book["title"],
             "embedded_title": book["title"],
             "author_bylines": ", ".join(book["authors"]),
             "embedded_authors": ", ".join(book["authors"]),
@@ -186,6 +195,12 @@ def markdown(report):
                 f"| {field.replace('_', ' ')} | {cell(stored[field])} | "
                 f"{cell(observed)}{provenance} | {item['status'].replace('_', ' ')} |"
             )
+        evidence = record["evidence"]
+        lines.extend(["", f"Sampled {evidence['xhtml_members_examined']} HTML documents including "
+                      f"{len(evidence['image_only_members'])} with images and no visible text."])
+        for pair in evidence["title_pages"]:
+            lines.append(f"- {cell(pair['title'])} / {cell(pair['author'])} "
+                         f"({cell(pair['basis'])}, {cell(pair['member'])})")
         unpaired = sorted({
             item["author"] for item in record["evidence"]["bylines"]
         } - set(record["comparisons"]["author_bylines"]["observed"]))

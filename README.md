@@ -100,3 +100,16 @@ author. Use `"work": null` where identity is unknown. The synthetic report
 compares baseline, unique title heading, and unique heading with matching
 byline. Its deliberately small development fixtures are not a real-library
 accuracy measurement.
+
+### Compare title-page coverage across audit runs
+
+The Markdown summary counts books with heading evidence and books with
+title-and-author pairs. A pair can come from an ordinary paragraph followed by
+an explicit byline on a short opening document, or two adjacent lines in a
+short document marked as a title page. Each pair includes its source member
+and extraction rule. The scanner also counts sampled HTML documents containing
+images and no visible text. Such pages would need visual inspection or OCR.
+
+Rerun the same selection into a new report to compare coverage. A human can
+check the printed title and author on the corresponding page to measure
+candidate correctness. Both counts matter when assessing the extraction rule.
